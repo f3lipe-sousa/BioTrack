@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0f0f13">
+
+<title>BioTrack</title>
+
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0f0f13">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BioTrack">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<script src="./vendor/chart.umd.min.js"></script>
+
+
+<style>
+:root{--bg:#0f0f13;--surface:#1a1a24;--surface2:#22222f;--border:#2a2a38;--accent:#a3e635;--accent-dim:rgba(163,230,53,0.12);--indigo:#6366f1;--amber:#f59e0b;--red:#ef4444;--text:#f1f1f5;--text2:#9898b0;--text3:#5a5a72;--radius:14px;--radius-sm:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+.app{display:flex;flex-direction:column;min-height:100vh}
+.header{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100}
+.logo{font-size:1.2rem;font-weight:800;letter-spacing:-.5px}
+.logo span{color:var(--accent)}
+.header-user{font-size:.8rem;color:var(--text2);margin-top:2px}
+.content{flex:1;padding:18px;padding-bottom:86px;max-width:860px;margin:0 auto;width:100%}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:100}
+.nav-btn{flex:1;padding:11px 4px 9px;border:none;background:none;color:var(--text3);font-size:.64rem;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:.2s;font-weight:500}
+.nav-btn .ni{font-size:1.25rem}
+.nav-btn.active{color:var(--accent)}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.card-title{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:14px}
+.section-title{font-size:1.05rem;font-weight:700;margin-bottom:14px}
+.metrics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:460px){.metrics-grid{grid-template-columns:repeat(2,1fr)}}
+.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px;transition:.2s}
+.metric-card:hover{border-color:var(--accent)}
+.metric-icon{font-size:1.1rem;margin-bottom:5px}
+.metric-label{font-size:.67rem;color:var(--text2);font-weight:500;margin-bottom:1px}
+.metric-value{font-size:1.3rem;font-weight:700;line-height:1.1}
+.metric-unit{font-size:.65rem;color:var(--text2)}
+.metric-change{font-size:.7rem;margin-top:3px}
+.metric-change.up{color:#4ade80}.metric-change.down{color:var(--red)}.metric-change.neu{color:var(--text3)}
+.metric-bar-track{height:3px;background:var(--border);border-radius:2px;margin-top:7px}
+.metric-bar-fill{height:100%;border-radius:2px;background:var(--accent);transition:.5s}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+@media(max-width:500px){.form-grid{grid-template-columns:1fr}}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:.7rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
+.fg input,.fg select,.fg textarea{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;color:var(--text);font-family:inherit;font-size:.88rem;outline:none;transition:.2s;width:100%}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+.fg textarea{resize:vertical;min-height:60px}
+.btn{border:none;border-radius:var(--radius-sm);padding:9px 16px;font-family:inherit;font-size:.83rem;font-weight:600;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:6px}
+.btn-accent{background:var(--accent);color:#0f0f13}
+.btn-accent:hover{background:#b5ef47;transform:translateY(-1px);box-shadow:0 4px 12px rgba(163,230,53,.3)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid var(--border)}
+.btn-danger:hover{background:rgba(239,68,68,.1);border-color:var(--red)}
+.btn-sm{padding:5px 11px;font-size:.76rem}
+.flex-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+.mt-12{margin-top:12px}.mb-12{margin-bottom:12px}.mb-16{margin-bottom:16px}
+.text-sm{font-size:.78rem;color:var(--text2)}
+.divider{height:1px;background:var(--border);margin:14px 0}
+.chart-wrap{position:relative;height:200px;margin-top:6px}
+.chart-wrap-tall{position:relative;height:250px;margin-top:6px}
+/* Period input */
+.period-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.period-label{font-size:.75rem;color:var(--text2);white-space:nowrap}
+.period-input{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 9px;color:var(--text);font-family:inherit;font-size:.83rem;outline:none;width:68px;text-align:center}
+.period-input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-dim)}
+.period-presets{display:flex;gap:4px}
+.pp-btn{padding:4px 10px;font-size:.7rem;font-weight:600;border-radius:20px;border:1px solid var(--border);background:none;color:var(--text2);cursor:pointer;transition:.2s;font-family:inherit}
+.pp-btn:hover,.pp-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+/* History */
+.hist-list{display:flex;flex-direction:column;gap:8px}
+.hist-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;display:flex;align-items:center;gap:10px;transition:.2s}
+.hist-item:hover{border-color:var(--accent)}
+.hist-item.editing{border-color:var(--amber);box-shadow:0 0 0 2px rgba(245,158,11,.15)}
+.hist-date{font-size:.8rem;font-weight:700;color:var(--text);min-width:70px}
+.hist-chips{display:flex;gap:5px;flex-wrap:wrap;flex:1}
+.chip{font-size:.68rem;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:2px 6px;color:var(--text2)}
+.chip span{color:var(--text);font-weight:600}
+.hist-actions{display:flex;gap:4px;margin-left:auto;flex-shrink:0}
+.icon-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.82rem;transition:.2s;background:transparent}
+.icon-btn.edit{color:var(--text2)}
+.icon-btn.edit:hover{color:var(--accent);border-color:var(--accent)}
+.icon-btn.del{color:var(--text3)}
+.icon-btn.del:hover{color:var(--red);border-color:var(--red);background:rgba(239,68,68,.08)}
+.pagination{display:flex;gap:5px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+/* Metas */
+.meta-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;transition:.2s}
+.meta-card:hover{border-color:var(--indigo)}
+.meta-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.meta-title{font-weight:600;font-size:.92rem}
+.meta-status{font-size:.7rem;font-weight:600;padding:3px 8px;border-radius:20px}
+.status-green{background:rgba(74,222,128,.15);color:#4ade80}
+.status-yellow{background:rgba(245,158,11,.15);color:var(--amber)}
+.status-red{background:rgba(239,68,68,.15);color:var(--red)}
+.meta-progress-track{height:7px;background:var(--border);border-radius:4px;margin:7px 0}
+.meta-progress-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--indigo),var(--accent));transition:.6s}
+.meta-values{display:flex;justify-content:space-between;font-size:.78rem;color:var(--text2)}
+.meta-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:.76rem;color:var(--text3);flex-wrap:wrap;gap:5px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:.95rem;font-weight:700;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center}
+.close-btn{background:none;border:none;color:var(--text2);font-size:1.1rem;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px;transition:.2s}
+.close-btn:hover{color:var(--red);background:rgba(239,68,68,.1)}
+.notif{position:fixed;top:18px;right:18px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius-sm);padding:10px 14px;font-size:.83rem;font-weight:500;z-index:999;transform:translateX(220px);opacity:0;transition:.3s;max-width:260px}
+.notif.show{transform:translateX(0);opacity:1}
+.empty{text-align:center;padding:36px 20px;color:var(--text2)}
+.empty-icon{font-size:2.4rem;margin-bottom:8px}
+.empty p{font-size:.82rem;line-height:1.5}
+.confetti-piece{position:fixed;top:-10px;border-radius:2px;animation:fall 3s linear forwards;pointer-events:none;z-index:999}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div>
+      <div class="logo">Bio<span>Track</span></div>
+      <div class="header-user" id="headerUser"></div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="openSettings()">⚙️ Config</button>
+  </header>
+
+  <main class="content">
+
+    <!-- DASHBOARD -->
+    <div class="tab-panel active" id="tab-dash">
+      <div class="section-title">🏠 Dashboard</div>
+      <div class="metrics-grid" id="metricsGrid"></div>
+
+      <!-- Gráfico Tendência -->
+      <div class="card">
+        <div class="flex-between mb-12">
+          <div class="card-title" style="margin-bottom:0">📈 Tendência</div>
+          <select id="metricSelect" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:4px 8px;color:var(--text);font-family:inherit;font-size:.76rem;outline:none">
+            <option value="peso">Peso</option>
+            <option value="gordura">% Gordura</option>
+            <option value="massaMagra">Massa Magra</option>
+            <option value="hidratacao">Hidratação</option>
+            <option value="imc">IMC</option>
+            <option value="metabolismo">Metabolismo</option>
+          </select>
+        </div>
+        <div class="period-row">
+          <span class="period-label">Últimos</span>
+          <input class="period-input" type="number" id="periodInput" value="30" min="1" max="3650">
+          <span class="period-label">dias</span>
+          <div class="period-presets">
+            <button class="pp-btn active" data-d="30">30</button>
+            <button class="pp-btn" data-d="60">60</button>
+            <button class="pp-btn" data-d="90">90</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+      </div>
+
+      <!-- Gráfico Metas -->
+      <div class="card">
+        <div class="flex-between mb-12">
+          <div class="card-title" style="margin-bottom:0">🎯 Acompanhamento de Meta</div>
+          <select id="metaChartSelect" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:4px 8px;color:var(--text);font-family:inherit;font-size:.76rem;outline:none">
+            <option value="">— Selecione uma meta —</option>
+          </select>
+        </div>
+        <div class="chart-wrap" id="metaChartWrap"><canvas id="metaChart"></canvas></div>
+        <div id="metaChartEmpty" class="empty" style="display:none;padding:24px">
+          <div class="empty-icon">🎯</div><p>Selecione uma meta acima<br>ou crie uma na aba Metas.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- BIOIMPEDÂNCIA -->
+    <div class="tab-panel" id="tab-bio">
+      <div class="section-title">📊 Bioimpedância</div>
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:14px">
+          <div class="card-title" style="margin-bottom:0" id="formTitle">Novo Registro</div>
+          <button class="close-btn" id="cancelEditBtn" style="display:none" onclick="cancelEditBio()">✕ Cancelar</button>
+        </div>
+        <div class="form-grid">
+          <div class="fg"><label>📅 Data</label><input type="date" id="bioData"></div>
+          <div class="fg"><label>⚖️ Peso (kg)</label><input type="number" id="bioPeso" step="0.1" placeholder="ex: 82.5" oninput="bioAutoCalc()"></div>
+          <div class="fg"><label>📊 IMC</label><input type="number" id="bioImc" step="0.1" placeholder="Auto"></div>
+          <div class="fg"><label>💧 Hidratação (%)</label><input type="number" id="bioHidratacao" step="0.1" placeholder="ex: 55.0"></div>
+          <div class="fg"><label>🔥 % Gordura</label><input type="number" id="bioGordura" step="0.1" placeholder="ex: 22.5" oninput="bioAutoCalc()"></div>
+          <div class="fg"><label>💪 Massa Magra (kg)</label><input type="number" id="bioMassaMagra" step="0.1" placeholder="Auto"></div>
+          <div class="fg"><label>🫀 Metabolismo (kcal)</label><input type="number" id="bioMetabolismo" placeholder="ex: 1850"></div>
+          <div class="fg"><label>📉 Gordura Visceral</label><input type="number" id="bioVisceral" step="1" placeholder="opcional"></div>
+          <div class="fg"><label>🧬 Idade Metabólica</label><input type="number" id="bioIdadeMeta" placeholder="opcional"></div>
+          <div class="fg"><label>🦷 Massa Óssea (kg)</label><input type="number" id="bioOssea" step="0.1" placeholder="opcional"></div>
+        </div>
+        <div class="fg mb-12"><label>📝 Observações</label><textarea id="bioObs" placeholder="Notas livres..."></textarea></div>
+        <div class="flex-row">
+          <button class="btn btn-accent" id="saveBioBtn" onclick="saveBio()">💾 Salvar Registro</button>
+          <button class="btn btn-ghost" onclick="fillLastBio()">📋 Último</button>
+          <button class="btn btn-ghost" onclick="exportCSV()">⬇️ CSV</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title mb-12">📈 Evolução</div>
+        <div class="flex-row mb-12" style="gap:12px">
+          <label class="text-sm"><input type="checkbox" id="chkPeso" checked onchange="renderBioChart()"> Peso</label>
+          <label class="text-sm"><input type="checkbox" id="chkGordura" onchange="renderBioChart()"> Gordura%</label>
+          <label class="text-sm"><input type="checkbox" id="chkMassa" onchange="renderBioChart()"> M.Magra</label>
+          <label class="text-sm"><input type="checkbox" id="chkHidra" onchange="renderBioChart()"> Hidratação</label>
+        </div>
+        <div class="chart-wrap-tall"><canvas id="bioChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Histórico</div>
+        <div class="hist-list" id="histList"></div>
+        <div class="pagination" id="histPagination"></div>
+      </div>
+    </div>
+
+    <!-- METAS -->
+    <div class="tab-panel" id="tab-metas">
+      <div class="section-title">🎯 Metas</div>
+      <div class="card">
+        <div class="card-title">Nova Meta</div>
+        <div class="form-grid">
+          <div class="fg"><label>Nome</label><input type="text" id="metaNome" placeholder="ex: Atingir 78kg"></div>
+          <div class="fg"><label>Métrica</label>
+            <select id="metaMetrica" onchange="fillMetaAtual()">
+              <option value="peso">Peso (kg)</option>
+              <option value="gordura">% Gordura</option>
+              <option value="massaMagra">Massa Magra (kg)</option>
+              <option value="hidratacao">Hidratação (%)</option>
+              <option value="imc">IMC</option>
+            </select>
+          </div>
+          <div class="fg"><label>Valor Atual</label><input type="number" id="metaAtual" step="0.1"></div>
+          <div class="fg"><label>Valor Objetivo</label><input type="number" id="metaObjetivo" step="0.1"></div>
+          <div class="fg"><label>📅 Data Inicial</label><input type="date" id="metaDataInicio"></div>
+          <div class="fg"><label>📅 Data Limite</label><input type="date" id="metaData"></div>
+          <div class="fg"><label>Tipo</label>
+            <select id="metaTipo"><option value="reduzir">Reduzir</option><option value="aumentar">Aumentar</option></select>
+          </div>
+        </div>
+        <button class="btn btn-accent" onclick="saveMeta()">🎯 Criar Meta</button>
+      </div>
+      <div id="metasList"></div>
+      <div id="metasConcluidas"></div>
+    </div>
+
+  </main>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-tab="dash"><span class="ni">🏠</span>Dashboard</button>
+    <button class="nav-btn" data-tab="bio"><span class="ni">📊</span>Registros</button>
+    <button class="nav-btn" data-tab="metas"><span class="ni">🎯</span>Metas</button>
+  </nav>
+</div>
+
+<!-- Settings -->
+<div class="overlay" id="settingsOverlay">
+  <div class="modal">
+    <div class="modal-title">⚙️ Configurações <button class="close-btn" onclick="closeSettings()">✕</button></div>
+    <div class="fg mb-12"><label>👤 Nome</label><input type="text" id="cfgNome" placeholder="Seu nome"></div>
+    <div class="fg mb-12"><label>📏 Altura (cm)</label><input type="number" id="cfgAltura" placeholder="ex: 175"></div>
+    <div class="fg mb-12"><label>🎂 Data de Nascimento</label><input type="date" id="cfgNasc"></div>
+    <div class="divider"></div>
+    <div class="card-title" style="margin-bottom:8px">Backup</div>
+    <div class="flex-row mb-12">
+      <button class="btn btn-ghost btn-sm" onclick="exportJSON()">⬇️ JSON</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportSettingsCSV()">⬇️ CSV</button>
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">⬆️ Importar</button>
+      <input type="file" id="importFile" accept=".json,.csv" style="display:none" onchange="importFile(event)">
+    </div>
+    <div class="divider"></div>
+    <button class="btn btn-danger" style="width:100%" onclick="resetData()">🗑️ Resetar Todos os Dados</button>
+    <div class="flex-row mt-12" style="justify-content:flex-end">
+      <button class="btn btn-accent" onclick="saveSettings()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Meta -->
+<div class="overlay" id="editMetaOverlay">
+  <div class="modal">
+    <div class="modal-title">✏️ Editar Meta <button class="close-btn" onclick="closeEditMeta()">✕</button></div>
+    <div class="fg mb-12"><label>Nome</label><input type="text" id="emNome"></div>
+    <div class="fg mb-12"><label>Métrica</label>
+      <select id="emMetrica">
+        <option value="peso">Peso (kg)</option><option value="gordura">% Gordura</option>
+        <option value="massaMagra">Massa Magra (kg)</option><option value="hidratacao">Hidratação (%)</option><option value="imc">IMC</option>
+      </select>
+    </div>
+    <div class="form-grid">
+      <div class="fg"><label>Valor Atual</label><input type="number" id="emAtual" step="0.1"></div>
+      <div class="fg"><label>Valor Objetivo</label><input type="number" id="emObjetivo" step="0.1"></div>
+      <div class="fg"><label>Data Inicial</label><input type="date" id="emDataInicio"></div>
+      <div class="fg"><label>Data Limite</label><input type="date" id="emData"></div>
+      <div class="fg"><label>Tipo</label><select id="emTipo"><option value="reduzir">Reduzir</option><option value="aumentar">Aumentar</option></select></div>
+    </div>
+    <div class="flex-row mt-12" style="justify-content:flex-end;gap:8px">
+      <button class="btn btn-ghost" onclick="closeEditMeta()">Cancelar</button>
+      <button class="btn btn-accent" onclick="saveEditMeta()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+const KEYS={cfg:'bt_cfg',bio:'bt_bio',metas:'bt_metas'};
+const load=k=>JSON.parse(localStorage.getItem(k)||'[]');
+const loadObj=k=>JSON.parse(localStorage.getItem(k)||'{}');
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const newId=()=>String(Date.now())+String(Math.random()).slice(2,6);
+
+// Sort bio array by date ascending
+const sortedBio=()=>load(KEYS.bio).slice().sort((a,b)=>a.data.localeCompare(b.data));
+
+let mainChartInst=null, bioChartInst=null, metaChartInst=null;
+let bioPage=0, dashPeriod=30, bioEditingId=null;
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded',()=>{
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('bioData').value=today;
+  const dl=new Date(); dl.setMonth(dl.getMonth()+3);
+  document.getElementById('metaData').value=dl.toISOString().split('T')[0];
+
+  // Nav
+  document.querySelectorAll('.nav-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+      if(btn.dataset.tab==='dash') renderDashboard();
+      if(btn.dataset.tab==='bio'){renderHistList();renderBioChart();}
+      if(btn.dataset.tab==='metas') renderMetas();
+    });
+  });
+
+  // Period presets
+  document.querySelectorAll('.pp-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.pp-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      dashPeriod=+btn.dataset.d;
+      document.getElementById('periodInput').value=dashPeriod;
+      renderMainChart();
+    });
+  });
+
+  // Period custom input
+  document.getElementById('periodInput').addEventListener('change',()=>{
+    const v=Math.max(1,+document.getElementById('periodInput').value||30);
+    document.getElementById('periodInput').value=v;
+    dashPeriod=v;
+    document.querySelectorAll('.pp-btn').forEach(b=>{
+      b.classList.toggle('active',+b.dataset.d===v);
+    });
+    renderMainChart();
+  });
+
+  document.getElementById('metricSelect').addEventListener('change',renderMainChart);
+  document.getElementById('metaChartSelect').addEventListener('change',renderMetaChart);
+
+  updateHeader();
+  renderDashboard();
+  renderHistList();
+  renderBioChart();
+  renderMetas();
+  fillMetaAtual();
+});
+
+// ── Header ──
+function updateHeader(){
+  const c=loadObj(KEYS.cfg);
+  const bio=sortedBio();
+  const nome=c.nome||'Usuário';
+  let sub='';
+  if(bio.length){
+    const dias=Math.round((Date.now()-new Date(bio[bio.length-1].data))/864e5);
+    sub=` · Último: ${dias===0?'hoje':dias===1?'ontem':dias+'d atrás'}`;
+  }
+  document.getElementById('headerUser').textContent=nome+sub;
+}
+
+// ── Settings ──
+function openSettings(){
+  const c=loadObj(KEYS.cfg);
+  document.getElementById('cfgNome').value=c.nome||'';
+  document.getElementById('cfgAltura').value=c.altura||'';
+  document.getElementById('cfgNasc').value=c.nascimento||'';
+  document.getElementById('settingsOverlay').classList.add('open');
+}
+function closeSettings(){document.getElementById('settingsOverlay').classList.remove('open');}
+function saveSettings(){
+  save(KEYS.cfg,{nome:document.getElementById('cfgNome').value,altura:+document.getElementById('cfgAltura').value,nascimento:document.getElementById('cfgNasc').value});
+  updateHeader();closeSettings();notify('Configurações salvas ✓');
+}
+
+// ── Dashboard ──
+function renderDashboard(){
+  const bio=sortedBio();
+  const metas=load(KEYS.metas);
+  const last=bio[bio.length-1]||{};
+  const prev=bio[bio.length-2]||{};
+  const metrics=[
+    {icon:'⚖️',label:'Peso',key:'peso',unit:'kg'},
+    {icon:'📊',label:'IMC',key:'imc',unit:''},
+    {icon:'🔥',label:'Gordura',key:'gordura',unit:'%'},
+    {icon:'💪',label:'Massa Magra',key:'massaMagra',unit:'kg'},
+    {icon:'💧',label:'Hidratação',key:'hidratacao',unit:'%'},
+    {icon:'🫀',label:'Metabolismo',key:'metabolismo',unit:'kcal'},
+  ];
+  document.getElementById('metricsGrid').innerHTML=metrics.map(m=>{
+    const v=last[m.key],pv=prev[m.key];
+    const diff=v!=null&&pv!=null?+(v-pv).toFixed(1):null;
+    const meta=metas.find(x=>x.metrica===m.key&&x.status!=='concluida');
+    let pct=0;
+    if(meta&&v!=null&&meta.valorMeta!==meta.valorAtual){
+      pct=Math.min(100,Math.max(0,Math.abs((v-meta.valorAtual)/(meta.valorMeta-meta.valorAtual))*100));
+    }
+    return `<div class="metric-card">
+      <div class="metric-icon">${m.icon}</div>
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-value">${v!=null?v:'—'}<span class="metric-unit">${v!=null?' '+m.unit:''}</span></div>
+      ${diff!==null?`<div class="metric-change ${diff<0?'down':diff>0?'up':'neu'}">${diff>0?'↑':'↓'} ${Math.abs(diff)}${m.unit?' '+m.unit:''}</div>`:''}
+      ${meta?`<div class="metric-bar-track"><div class="metric-bar-fill" style="width:${pct}%"></div></div>`:''}
+    </div>`;
+  }).join('');
+  renderMainChart();
+  populateMetaChartSelect();
+  renderMetaChart();
+}
+
+function renderMainChart(){
+  const bio=sortedBio();
+  const metric=document.getElementById('metricSelect').value;
+  const metas=load(KEYS.metas);
+  const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-dashPeriod);
+  const filtered=bio.filter(r=>new Date(r.data)>=cutoff);
+  const labels=filtered.map(r=>fmt(r.data));
+  const data=filtered.map(r=>r[metric]??null);
+  const metasAtivas=metas.filter(m=>m.metrica===metric&&m.status!=='concluida');
+  const metaColors=['#6366f1','#f59e0b','#ec4899','#06b6d4'];
+  const ds=[{label:'Evolução',data,borderColor:'#a3e635',backgroundColor:'rgba(163,230,53,.08)',tension:.4,pointRadius:4,pointBackgroundColor:'#a3e635',fill:true,spanGaps:true}];
+  metasAtivas.forEach((meta,i)=>{
+    if(!filtered.length)return;
+    ds.push({label:'Meta: '+meta.nome,data:Array(filtered.length).fill(+meta.valorMeta),borderColor:metaColors[i%metaColors.length],borderDash:[6,4],borderWidth:2,pointRadius:0,tension:0,fill:false});
+  });
+  if(mainChartInst)mainChartInst.destroy();
+  mainChartInst=new Chart(document.getElementById('mainChart'),{
+    type:'line',data:{labels,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:metasAtivas.length>0,labels:{color:'#9898b0',font:{size:10},boxWidth:20,padding:10}},tooltip:{mode:'index',intersect:false}},
+      scales:{x:{ticks:{color:'#9898b0',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#9898b0',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}
+  });
+}
+
+// ── Meta chart ──
+function populateMetaChartSelect(){
+  const metas=load(KEYS.metas);
+  const sel=document.getElementById('metaChartSelect');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— Selecione uma meta —</option>';
+  metas.forEach(m=>{
+    const opt=document.createElement('option');
+    opt.value=m.id;
+    opt.textContent=m.nome+(m.status==='concluida'?' ✅':'');
+    sel.appendChild(opt);
+  });
+  if(cur) sel.value=cur;
+}
+
+function renderMetaChart(){
+  const id=document.getElementById('metaChartSelect').value;
+  const wrap=document.getElementById('metaChartWrap');
+  const empty=document.getElementById('metaChartEmpty');
+
+  if(metaChartInst){metaChartInst.destroy();metaChartInst=null;}
+
+  if(!id){
+    wrap.style.display='none'; empty.style.display='block'; return;
+  }
+
+  const meta=load(KEYS.metas).find(m=>m.id===id);
+  if(!meta){wrap.style.display='none';empty.style.display='block';return;}
+
+  // Period: from meta creation date (first bio record after metaAtual was set) to dataLimite
+  // Use meta.criadoEm if available, else show all data up to dataLimite
+  const dateStart=meta.criadoEm||null;
+  const dateEnd=meta.dataLimite;
+  const bio=sortedBio().filter(r=>{
+    const ok1=dateStart?r.data>=dateStart:true;
+    const ok2=dateEnd?r.data<=dateEnd:true;
+    return ok1&&ok2&&r[meta.metrica]!=null;
+  });
+
+  wrap.style.display='block'; empty.style.display='none';
+
+  // Build date axis from start to end with actual data points
+  const labels=bio.map(r=>fmt(r.data));
+  const data=bio.map(r=>r[meta.metrica]);
+
+  // Add goal line spanning full period
+  const goalData=Array(labels.length).fill(+meta.valorMeta);
+
+  // Projection line: linear regression from available data
+  let projData=null;
+  if(bio.length>=2){
+    const xs=bio.map(r=>(new Date(r.data)-new Date(bio[0].data))/864e5);
+    const ys=bio.map(r=>r[meta.metrica]);
+    const n=xs.length;
+    const sumX=xs.reduce((a,b)=>a+b,0),sumY=ys.reduce((a,b)=>a+b,0);
+    const sumXY=xs.reduce((a,x,i)=>a+x*ys[i],0),sumX2=xs.reduce((a,x)=>a+x*x,0);
+    const slope=(n*sumXY-sumX*sumY)/(n*sumX2-sumX*sumX||1);
+    const intercept=(sumY-slope*sumX)/n;
+    projData=xs.map(x=>+((slope*x+intercept).toFixed(2)));
+  }
+
+  const ds=[
+    {label:'Medições',data,borderColor:'#a3e635',backgroundColor:'rgba(163,230,53,.08)',tension:.4,pointRadius:4,pointBackgroundColor:'#a3e635',fill:true,spanGaps:true},
+    {label:'Meta ('+meta.valorMeta+')',data:goalData,borderColor:'#6366f1',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false},
+  ];
+  if(projData){
+    ds.push({label:'Tendência',data:projData,borderColor:'#f59e0b',borderDash:[3,3],borderWidth:1.5,pointRadius:0,fill:false});
+  }
+
+  metaChartInst=new Chart(document.getElementById('metaChart'),{
+    type:'line',data:{labels,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:'#9898b0',font:{size:10},boxWidth:20,padding:10}},
+        tooltip:{mode:'index',intersect:false,callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y}`}}},
+      scales:{x:{ticks:{color:'#9898b0',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},
+              y:{ticks:{color:'#9898b0',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}
+  });
+}
+
+// ── Bio form ──
+function bioAutoCalc(){
+  const peso=+document.getElementById('bioPeso').value;
+  const gord=+document.getElementById('bioGordura').value;
+  const cfg=loadObj(KEYS.cfg);
+  if(peso&&gord) document.getElementById('bioMassaMagra').value=(peso*(1-gord/100)).toFixed(1);
+  if(peso&&cfg.altura) document.getElementById('bioImc').value=(peso/((cfg.altura/100)**2)).toFixed(1);
+}
+
+function saveBio(){
+  const id=bioEditingId||newId();
+  const rec={
+    id,
+    data:document.getElementById('bioData').value,
+    peso:numOrNull('bioPeso'),imc:numOrNull('bioImc'),
+    hidratacao:numOrNull('bioHidratacao'),gordura:numOrNull('bioGordura'),
+    massaMagra:numOrNull('bioMassaMagra'),metabolismo:numOrNull('bioMetabolismo'),
+    visceral:numOrNull('bioVisceral'),idadeMeta:numOrNull('bioIdadeMeta'),
+    ossea:numOrNull('bioOssea'),
+    obs:document.getElementById('bioObs').value,
+  };
+  if(!rec.data||!rec.peso){notify('Preencha data e peso ⚠️','warn');return;}
+  let arr=load(KEYS.bio);
+  if(bioEditingId){
+    const idx=arr.findIndex(r=>r.id===bioEditingId);
+    if(idx!==-1)arr[idx]=rec;else arr.push(rec);
+  }else{
+    arr.push(rec);
+  }
+  save(KEYS.bio,arr);
+  const wasEditing=!!bioEditingId;
+  bioEditingId=null;
+  cancelEditBio();
+  renderHistList();renderBioChart();renderDashboard();updateHeader();
+  notify(wasEditing?'Registro atualizado ✓':'Registro salvo ✓');
+}
+
+function cancelEditBio(){
+  bioEditingId=null;
+  clearBioForm();
+  document.getElementById('formTitle').textContent='Novo Registro';
+  document.getElementById('saveBioBtn').textContent='💾 Salvar Registro';
+  document.getElementById('cancelEditBtn').style.display='none';
+}
+function clearBioForm(){
+  ['bioPeso','bioImc','bioHidratacao','bioGordura','bioMassaMagra','bioMetabolismo','bioVisceral','bioIdadeMeta','bioOssea'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('bioObs').value='';
+  document.getElementById('bioData').value=new Date().toISOString().split('T')[0];
+}
+function fillLastBio(){
+  const arr=sortedBio();const l=arr[arr.length-1];if(!l)return;
+  const map={bioPeso:'peso',bioImc:'imc',bioHidratacao:'hidratacao',bioGordura:'gordura',bioMassaMagra:'massaMagra',bioMetabolismo:'metabolismo',bioVisceral:'visceral',bioIdadeMeta:'idadeMeta',bioOssea:'ossea'};
+  Object.entries(map).forEach(([elId,key])=>{document.getElementById(elId).value=l[key]||'';});
+  document.getElementById('bioObs').value=l.obs||'';
+}
+function editBio(id){
+  const r=sortedBio().find(x=>x.id===id);if(!r)return;
+  bioEditingId=id;
+  document.getElementById('bioData').value=r.data;
+  const map={bioPeso:'peso',bioImc:'imc',bioHidratacao:'hidratacao',bioGordura:'gordura',bioMassaMagra:'massaMagra',bioMetabolismo:'metabolismo',bioVisceral:'visceral',bioIdadeMeta:'idadeMeta',bioOssea:'ossea'};
+  Object.entries(map).forEach(([elId,key])=>{document.getElementById(elId).value=r[key]||'';});
+  document.getElementById('bioObs').value=r.obs||'';
+  document.getElementById('formTitle').textContent='✏️ Editando Registro';
+  document.getElementById('saveBioBtn').textContent='💾 Atualizar';
+  document.getElementById('cancelEditBtn').style.display='inline-flex';
+  document.getElementById('tab-bio').querySelector('.card').scrollIntoView({behavior:'smooth',block:'start'});
+  notify('Edite os campos e clique em Atualizar','warn');
+}
+function deleteBio(id){
+  if(!confirm('Excluir este registro?'))return;
+  save(KEYS.bio,load(KEYS.bio).filter(r=>r.id!==id));
+  if(bioEditingId===id)cancelEditBio();
+  renderHistList();renderBioChart();renderDashboard();updateHeader();
+  notify('Registro excluído');
+}
+
+// ── History ──
+function renderHistList(){
+  // Sorted descending for display (newest first)
+  const arr=sortedBio().slice().reverse();
+  const per=10,total=Math.ceil(arr.length/per);
+  if(bioPage>=total)bioPage=Math.max(0,total-1);
+  const page=arr.slice(bioPage*per,(bioPage+1)*per);
+  const list=document.getElementById('histList');
+  if(!arr.length){
+    list.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><p>Nenhum registro ainda.<br>Comece agora! 💪</p></div>`;
+    document.getElementById('histPagination').innerHTML='';
+    return;
+  }
+  list.innerHTML='';
+  page.forEach(r=>{
+    const chips=[
+      r.peso!=null?`<div class="chip">⚖️ <span>${r.peso}kg</span></div>`:'',
+      r.gordura!=null?`<div class="chip">🔥 <span>${r.gordura}%</span></div>`:'',
+      r.massaMagra!=null?`<div class="chip">💪 <span>${r.massaMagra}kg</span></div>`:'',
+      r.hidratacao!=null?`<div class="chip">💧 <span>${r.hidratacao}%</span></div>`:'',
+      r.imc!=null?`<div class="chip">📊 <span>${r.imc}</span></div>`:'',
+    ].filter(Boolean).join('');
+    const item=document.createElement('div');
+    item.className='hist-item'+(bioEditingId===r.id?' editing':'');
+    item.innerHTML=`
+      <div class="hist-date">${fmt(r.data)}</div>
+      <div class="hist-chips">${chips}</div>
+      <div class="hist-actions">
+        <button class="icon-btn edit" title="Editar">✏️</button>
+        <button class="icon-btn del" title="Excluir">✕</button>
+      </div>`;
+    item.querySelector('.edit').addEventListener('click',e=>{e.stopPropagation();editBio(r.id);});
+    item.querySelector('.del').addEventListener('click',e=>{e.stopPropagation();deleteBio(r.id);});
+    list.appendChild(item);
+  });
+  const pg=document.getElementById('histPagination');
+  pg.innerHTML='';
+  if(total>1){
+    for(let i=0;i<total;i++){
+      const b=document.createElement('button');
+      b.className=`btn btn-sm ${i===bioPage?'btn-accent':'btn-ghost'}`;
+      b.textContent=i+1;
+      b.addEventListener('click',()=>{bioPage=i;renderHistList();});
+      pg.appendChild(b);
+    }
+  }
+}
+
+function renderBioChart(){
+  const arr=sortedBio();
+  if(!arr.length){if(bioChartInst){bioChartInst.destroy();bioChartInst=null;}return;}
+  const labels=arr.map(r=>fmt(r.data));
+  const colors=['#a3e635','#6366f1','#f59e0b','#06b6d4'];
+  const checks=[['chkPeso','peso','Peso'],['chkGordura','gordura','Gordura%'],['chkMassa','massaMagra','M.Magra'],['chkHidra','hidratacao','Hidratação']];
+  const ds=checks.map(([id,key,label],i)=>{
+    if(!document.getElementById(id)?.checked)return null;
+    return{label,data:arr.map(r=>r[key]??null),borderColor:colors[i],backgroundColor:'transparent',tension:.4,pointRadius:3,yAxisID:i>1?'y1':'y',spanGaps:true};
+  }).filter(Boolean);
+  if(bioChartInst)bioChartInst.destroy();
+  bioChartInst=new Chart(document.getElementById('bioChart'),{
+    type:'line',data:{labels,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index'},
+      plugins:{tooltip:{mode:'index'},legend:{labels:{color:'#9898b0',font:{size:10}}}},
+      scales:{x:{ticks:{color:'#9898b0',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},
+              y:{ticks:{color:'#9898b0',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},
+              y1:{position:'right',ticks:{color:'#9898b0',font:{size:10}},grid:{display:false}}}}
+  });
+}
+function exportCSV(){
+  const arr=sortedBio();
+  const h='Data,Peso,IMC,Gordura%,MassaMagra,Hidratacao,Metabolismo,Visceral,IdadeMetabolica,MassaOssea';
+  const rows=arr.map(r=>[r.data,r.peso,r.imc,r.gordura,r.massaMagra,r.hidratacao,r.metabolismo,r.visceral,r.idadeMeta,r.ossea].join(','));
+  dl([h,...rows].join('\n'),'biotrack.csv','text/csv');
+}
+
+// ── Metas ──
+function fillMetaAtual(){
+  const metric=document.getElementById('metaMetrica').value;
+  const bio=sortedBio();const last=bio[bio.length-1];
+  if(last&&last[metric]!=null)document.getElementById('metaAtual').value=last[metric];
+}
+function saveMeta(){
+  const inicio=document.getElementById('metaDataInicio').value;
+  const meta={id:newId(),
+    criadoEm:inicio||new Date().toISOString().split('T')[0],
+    nome:document.getElementById('metaNome').value,
+    metrica:document.getElementById('metaMetrica').value,
+    valorAtual:+document.getElementById('metaAtual').value,
+    valorMeta:+document.getElementById('metaObjetivo').value,
+    dataLimite:document.getElementById('metaData').value,
+    tipo:document.getElementById('metaTipo').value,
+    status:'ativa'};
+  if(!meta.nome||!meta.valorMeta){notify('Preencha nome e objetivo ⚠️','warn');return;}
+  const arr=load(KEYS.metas);arr.push(meta);save(KEYS.metas,arr);
+  renderMetas();renderMainChart();populateMetaChartSelect();notify('Meta criada ✓');
+}
+function renderMetas(){
+  const metas=load(KEYS.metas);
+  const bio=sortedBio();
+  const last=bio[bio.length-1]||{};
+  const ativas=metas.filter(m=>m.status!=='concluida');
+  const concluidas=metas.filter(m=>m.status==='concluida');
+  const ml={peso:'kg',gordura:'%',massaMagra:'kg',hidratacao:'%',imc:''};
+  const stMap={green:['🟢 No Caminho','status-green'],yellow:['🟡 Atenção','status-yellow'],red:['🔴 Atrasado','status-red']};
+  const div=document.getElementById('metasList');
+  if(!ativas.length){
+    div.innerHTML=`<div class="empty"><div class="empty-icon">🎯</div><p>Nenhuma meta ativa.<br>Crie a sua primeira!</p></div>`;
+  }else{
+    div.innerHTML=ativas.map(meta=>{
+      const cur=last[meta.metrica];
+      const dT=Math.abs(meta.valorMeta-meta.valorAtual);
+      const dA=cur!=null?Math.abs(cur-meta.valorAtual):0;
+      const pct=dT>0?Math.min(100,Math.round(dA/dT*100)):0;
+      const dias=Math.max(0,Math.ceil((new Date(meta.dataLimite)-new Date())/864e5));
+      const st=dias<=0?'red':pct>=80?'green':pct>=40?'yellow':'red';
+      const proj=calcProjection(meta,bio);
+      return `<div class="meta-card">
+        <div class="meta-header">
+          <div class="meta-title">${meta.nome}</div>
+          <span class="meta-status ${stMap[st][1]}">${stMap[st][0]}</span>
+        </div>
+        <div class="meta-progress-track"><div class="meta-progress-fill" style="width:${pct}%"></div></div>
+        <div class="meta-values">
+          <span>${cur??meta.valorAtual} ${ml[meta.metrica]||''}</span>
+          <span>${pct}%</span>
+          <span>${meta.valorMeta} ${ml[meta.metrica]||''}</span>
+        </div>
+        <div class="meta-footer">
+          <span>⏳ ${dias} dias restantes</span>
+          ${proj!=null?`<span>📈 ~${proj} sem.</span>`:''}
+          <div class="flex-row" style="gap:5px">
+            ${pct>=100?`<button class="btn btn-accent btn-sm" data-id="${meta.id}" data-act="concluir">🎉</button>`:''}
+            <button class="btn btn-ghost btn-sm" data-id="${meta.id}" data-act="editar">✏️</button>
+            <button class="btn btn-danger btn-sm" data-id="${meta.id}" data-act="del">✕</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    div.querySelectorAll('[data-act="del"]').forEach(b=>b.addEventListener('click',()=>deleteMeta(b.dataset.id)));
+    div.querySelectorAll('[data-act="editar"]').forEach(b=>b.addEventListener('click',()=>editMeta(b.dataset.id)));
+    div.querySelectorAll('[data-act="concluir"]').forEach(b=>b.addEventListener('click',()=>concluirMeta(b.dataset.id)));
+  }
+  const cd=document.getElementById('metasConcluidas');
+  if(concluidas.length){
+    cd.innerHTML=`<div class="section-title" style="margin-top:20px">🏆 Concluídas</div>`+
+      concluidas.map(m=>`<div class="meta-card" style="opacity:.65;border-color:var(--accent)">
+        <div class="meta-header">
+          <div class="meta-title">${m.nome}</div>
+          <span class="meta-status status-green">✅ Concluída</span>
+        </div>
+        <div style="margin-top:6px"><button class="btn btn-danger btn-sm" data-id="${m.id}" data-act="del-c">✕ Remover</button></div>
+      </div>`).join('');
+    cd.querySelectorAll('[data-act="del-c"]').forEach(b=>b.addEventListener('click',()=>deleteMeta(b.dataset.id)));
+  }else cd.innerHTML='';
+}
+function deleteMeta(id){
+  if(!confirm('Excluir esta meta?'))return;
+  save(KEYS.metas,load(KEYS.metas).filter(m=>m.id!==id));
+  renderMetas();renderMainChart();populateMetaChartSelect();
+  if(document.getElementById('metaChartSelect').value===id){
+    document.getElementById('metaChartSelect').value='';
+    renderMetaChart();
+  }
+  notify('Meta removida');
+}
+function concluirMeta(id){
+  const arr=load(KEYS.metas);
+  const m=arr.find(x=>x.id===id);if(m)m.status='concluida';
+  save(KEYS.metas,arr);renderMetas();populateMetaChartSelect();confetti();notify('🎉 Meta concluída!');
+}
+function editMeta(id){
+  const m=load(KEYS.metas).find(x=>x.id===id);if(!m)return;
+  document.getElementById('emNome').value=m.nome;
+  document.getElementById('emMetrica').value=m.metrica;
+  document.getElementById('emAtual').value=m.valorAtual;
+  document.getElementById('emObjetivo').value=m.valorMeta;
+  document.getElementById('emDataInicio').value=m.criadoEm||'';
+  document.getElementById('emData').value=m.dataLimite;
+  document.getElementById('emTipo').value=m.tipo;
+  document.getElementById('editMetaOverlay').dataset.eid=id;
+  document.getElementById('editMetaOverlay').classList.add('open');
+}
+function closeEditMeta(){document.getElementById('editMetaOverlay').classList.remove('open');}
+function saveEditMeta(){
+  const id=document.getElementById('editMetaOverlay').dataset.eid;
+  const arr=load(KEYS.metas);
+  const m=arr.find(x=>x.id===id);if(!m)return;
+  m.nome=document.getElementById('emNome').value;
+  m.metrica=document.getElementById('emMetrica').value;
+  m.valorAtual=+document.getElementById('emAtual').value;
+  m.valorMeta=+document.getElementById('emObjetivo').value;
+  m.criadoEm=document.getElementById('emDataInicio').value||m.criadoEm;
+  m.dataLimite=document.getElementById('emData').value;
+  m.tipo=document.getElementById('emTipo').value;
+  save(KEYS.metas,arr);closeEditMeta();renderMetas();renderMainChart();populateMetaChartSelect();renderMetaChart();notify('Meta atualizada ✓');
+}
+function calcProjection(meta,bio){
+  const d=bio.filter(r=>r[meta.metrica]!=null).slice(-6);
+  if(d.length<2)return null;
+  const rate=(d[d.length-1][meta.metrica]-d[0][meta.metrica])/((new Date(d[d.length-1].data)-new Date(d[0].data))/864e5||1);
+  if(rate===0)return null;
+  return Math.round(Math.abs((meta.valorMeta-d[d.length-1][meta.metrica])/rate)/7);
+}
+
+// ── Export / Import ──
+const BIO_HEADERS=['id','data','peso','imc','hidratacao','gordura','massaMagra','metabolismo','visceral','idadeMeta','ossea','obs'];
+const META_HEADERS=['id','criadoEm','nome','metrica','valorAtual','valorMeta','dataLimite','tipo','status'];
+
+function exportJSON(){
+  dl(JSON.stringify({cfg:loadObj(KEYS.cfg),bio:load(KEYS.bio),metas:load(KEYS.metas)},null,2),'biotrack.json','application/json');
+}
+
+function exportSettingsCSV(){
+  // Export two sections: bio records and metas, separated by a blank line + section header
+  const bio=sortedBio();
+  const metas=load(KEYS.metas);
+  const escape=v=>v==null?'':`"${String(v).replace(/"/g,'""')}"`;
+  const bioRows=[BIO_HEADERS.join(','),...bio.map(r=>BIO_HEADERS.map(k=>escape(r[k])).join(','))];
+  const metaRows=[META_HEADERS.join(','),...metas.map(m=>META_HEADERS.map(k=>escape(m[k])).join(','))];
+  const content=['[BIOIMPEDANCIA]',...bioRows,'','[METAS]',...metaRows].join('\n');
+  dl(content,'biotrack.csv','text/csv;charset=utf-8');
+}
+
+function importFile(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const text=ev.target.result.trim();
+    if(file.name.endsWith('.json')||text.startsWith('{')){
+      importJSON_text(text);
+    } else {
+      importCSV_text(text);
+    }
+  };
+  r.readAsText(file);
+  e.target.value=''; // reset so same file can be re-imported
+}
+
+function importJSON_text(text){
+  try{
+    const d=JSON.parse(text);
+    if(d.cfg)save(KEYS.cfg,d.cfg);if(d.bio)save(KEYS.bio,d.bio);if(d.metas)save(KEYS.metas,d.metas);
+    location.reload();
+  }catch{notify('JSON inválido ⚠️','warn');}
+}
+
+function importCSV_text(text){
+  try{
+    const lines=text.split('\n').map(l=>l.trim()).filter(l=>l!=='');
+    // Find section indices
+    const bioIdx=lines.indexOf('[BIOIMPEDANCIA]');
+    const metaIdx=lines.indexOf('[METAS]');
+    if(bioIdx===-1)throw new Error('Seção [BIOIMPEDANCIA] não encontrada');
+
+    function parseSection(startLine, endLine, headers){
+      const headerRow=lines[startLine].split(',').map(h=>h.replace(/^"|"$/g,'').trim());
+      const rows=[];
+      for(let i=startLine+1;i<endLine;i++){
+        if(!lines[i])continue;
+        const vals=parseCsvLine(lines[i]);
+        const obj={};
+        headerRow.forEach((h,j)=>{
+          const v=vals[j]??'';
+          obj[h]=v===''?null:(isNaN(v)||h==='id'||h==='nome'||h==='metrica'||h==='tipo'||h==='status'||h==='obs'||h==='criadoEm'||h==='dataLimite'||h==='data'?v:+v);
+        });
+        rows.push(obj);
+      }
+      return rows;
+    }
+
+    const bioEnd=metaIdx!==-1?metaIdx:lines.length;
+    const bio=parseSection(bioIdx+1,bioEnd,BIO_HEADERS);
+    let metas=[];
+    if(metaIdx!==-1) metas=parseSection(metaIdx+1,lines.length,META_HEADERS);
+
+    save(KEYS.bio,bio);
+    save(KEYS.metas,metas);
+    location.reload();
+  }catch(err){
+    notify('CSV inválido: '+err.message+' ⚠️','warn');
+  }
+}
+
+function parseCsvLine(line){
+  const result=[];let cur='';let inQ=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+    else if(c===','&&!inQ){result.push(cur);cur='';}
+    else cur+=c;
+  }
+  result.push(cur);
+  return result.map(v=>v.replace(/^"|"$/g,'').trim());
+}
+function resetData(){
+  if(!confirm('Apagar todos os dados?'))return;
+  if(!confirm('Confirmação final — tem certeza?'))return;
+  Object.values(KEYS).forEach(k=>localStorage.removeItem(k));location.reload();
+}
+
+// ── Utils ──
+function fmt(d){if(!d)return'—';const[y,m,day]=d.split('-');return`${day}/${m}/${y}`;}
+function numOrNull(id){const v=+document.getElementById(id).value;return v||null;}
+function dl(content,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();}
+function notify(msg,type='ok'){
+  const n=document.getElementById('notif');
+  n.textContent=msg;
+  n.style.borderColor=type==='warn'?'var(--amber)':'var(--accent)';
+  n.classList.add('show');setTimeout(()=>n.classList.remove('show'),2600);
+}
+function confetti(){
+  ['#a3e635','#6366f1','#f59e0b','#ef4444','#ec4899'].forEach(color=>{
+    for(let i=0;i<12;i++){
+      const p=document.createElement('div');p.className='confetti-piece';
+      p.style.cssText=`left:${Math.random()*100}vw;width:${6+Math.random()*7}px;height:${8+Math.random()*8}px;background:${color};animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*.6}s`;
+      document.body.appendChild(p);setTimeout(()=>p.remove(),4000);
+    }
+  });
+}
+</script>
+#aqui eu estou fazendo o HTML carregar o aruivo "sw.js"
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => {
+        console.log('Service Worker registrado com sucesso.');
+      })
+      .catch(error => {
+        console.error('Erro ao registrar Service Worker:', error);
+      });
+  });
+}
+</script>
+
+
+
+</body>
+</html>
