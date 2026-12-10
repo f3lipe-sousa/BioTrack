@@ -14,6 +14,37 @@ label{display:grid;gap:5px;color:var(--muted);font-size:.85rem;min-width:0}input
 .dashboard-heading{margin-bottom:12px;flex-wrap:nowrap}.dashboard-heading h1{margin:0;font-size:1.25rem;letter-spacing:-.035em}.dashboard-heading p{margin-top:3px;font-size:.8rem}.dashboard-heading button{flex:0 0 44px;width:44px;padding:0;font-size:1.35rem;color:var(--green);border-color:#46543a}#dash>.section:first-child{margin-top:0}.settings-tools{border-top:1px solid var(--line);padding-top:6px}.settings-tools summary{color:var(--fg);font-weight:700}.settings-tools textarea{font: .76rem ui-monospace,monospace;min-height:88px}.settings-tools input[type=file]{font-size:.85rem}
 .backup-section{margin-top:16px;padding-top:12px}.backup-section h3{margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-size:.8rem}.backup-actions{display:flex;gap:8px;flex-wrap:wrap}.backup-actions button{color:var(--muted);padding-inline:12px}.backup-actions button[aria-pressed=true]{color:var(--green);border-color:#46543a}.backup-output{margin-top:10px}.backup-footer{border-top:1px solid var(--line);margin-top:3px;padding-top:10px}
 .metric-heading{display:flex;align-items:center;gap:7px}.metric-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:27px;height:27px;border-radius:8px;background:#ffffff0b;color:var(--icon,#b8ef64);vertical-align:middle}.metric-icon svg{width:16px;height:16px}.metric-tile .sub .metric-icon{width:21px;height:21px;margin-right:4px}.metric-tile .sub .metric-icon svg{width:13px;height:13px}.metric-tile.goal-up{border-color:#b8ef6466;background:linear-gradient(125deg,#b8ef640d,transparent 68%),var(--raised)}.metric-tile.goal-down{border-color:#ff85856b;background:linear-gradient(125deg,#ff858511,transparent 68%),var(--raised)}.goal-note{display:block;margin-top:3px;font-size:.74rem;font-weight:700}.goal-note.goal-up{color:#c6ed9b}.goal-note.goal-down{color:#ffb4b4}
+.metric-tile{position:relative}
+.metric-tile .metric-heading{padding-right:22px}
+.metric-open{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;background:transparent;padding:0;text-align:right}
+.metric-open span{position:absolute;right:13px;top:12px;color:var(--muted);font-size:1.18rem;line-height:1}
+.metric-open:hover span,.metric-open:focus-visible span{color:var(--green)}
+.metric-open:focus-visible{outline-offset:1px}
+.metric-link{position:relative;z-index:1;min-height:36px;border-color:#ffffff21;background:#ffffff06;color:var(--fg);padding:4px 8px;font-size:.8rem;text-align:left}
+.metric-link:hover,.metric-link:focus-visible{color:var(--green)}
+.metric-link.badge{background:#2c3922;color:#d4f2a6;border-radius:20px}
+.metric-tile .sub{position:relative;z-index:1;pointer-events:none}
+.metric-tile .sub .metric-link{pointer-events:auto}
+#metricDetail{width:min(780px,calc(100% - 30px));max-height:calc(100dvh - 32px);overflow:auto;padding:0}
+.detail-head{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line);padding:14px 16px}
+.detail-head h2{overflow-wrap:anywhere}
+.detail-body{padding:14px 16px 20px}
+.combined-options{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px}
+.combined-option{display:flex;align-items:center;gap:7px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 9px;cursor:pointer}
+.combined-option:has(input:checked){color:var(--fg);background:var(--raised)}
+.combined-option input{width:17px;height:17px;min-height:0;margin:0;accent-color:var(--green)}
+.combined-option .dot{flex:none;margin:0}
+.combined-reading{min-height:2.6em;padding:7px 0 0;font-size:.86rem;color:var(--muted)}
+.combined-reading strong{color:var(--fg)}
+.combo-point{cursor:pointer;outline:none}
+.combo-ring{display:none;fill:none;stroke:var(--fg);stroke-width:1.6}
+.combo-point:hover .combo-ring,.combo-point:focus-visible .combo-ring,.combo-point.is-active .combo-ring{display:block}
+@media(max-width:619px){
+ #metricDetail{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+ .detail-head{padding-top:max(12px,env(safe-area-inset-top))}
+ .detail-body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+ .metric-link{min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -22,8 +53,13 @@ label{display:grid;gap:5px;color:var(--muted);font-size:.85rem;min-width:0}input
 <section id="dash">
 <div class="section"><div class="row between dashboard-heading"><div><h1>Composição corporal</h1><p class="muted" id="latest"></p></div><button id="quick" class="ghost" type="button" aria-label="Novo registro" title="Novo registro">+</button></div><div id="bodyCards" class="stack"></div></div>
 <div class="section"><h2 class="section-title">Índices</h2><div id="indexCards" class="grid indexes"></div></div>
-<div class="panel"><h2 class="section-title">Tendência</h2><div class="row controls"><label>Métrica<select id="trendMetric"></select></label></div><div class="row period"><label>Últimos dias<input id="days" type="number" min="1" max="3650" value="30"></label><button type="button" data-days="30">30</button><button type="button" data-days="60">60</button><button type="button" data-days="90">90</button></div><div id="trend" class="plot"></div></div>
-<div class="panel"><h2 class="section-title">Acompanhamento de meta</h2><label>Meta<select id="goalSelect"></select></label><div id="goalPlot" class="plot"></div></div>
+<div class="panel" aria-labelledby="combinedTitle">
+<h2 id="combinedTitle" class="section-title">Evolução combinada</h2>
+<p class="muted">Sobreponha métricas de unidades diferentes. Cada linha tem sua própria escala: compare a direção das mudanças, não o tamanho delas.</p>
+<details><summary>Escolher métricas</summary><div id="combinedOptions" class="combined-options" role="group" aria-label="Métricas do gráfico combinado"></div></details>
+<div id="combined" class="plot"></div>
+<p id="combinedReading" class="combined-reading" aria-live="polite" aria-atomic="true" hidden></p>
+</div>
 </section>
 <section id="records" hidden>
 <form id="bioForm" class="panel">
@@ -51,6 +87,13 @@ label{display:grid;gap:5px;color:var(--muted);font-size:.85rem;min-width:0}input
 </section>
 </main>
 <nav class="nav" aria-label="Navegação principal"><div class="nav-inner"><button type="button" data-tab="dash" aria-current="page"><b aria-hidden="true">⌂</b>Painel</button><button type="button" data-tab="records"><b aria-hidden="true">▤</b>Registros</button><button type="button" data-tab="goals"><b aria-hidden="true">◎</b>Metas</button></div></nav>
+<dialog id="metricDetail" aria-labelledby="detailTitle">
+<div class="detail-head row between"><button id="closeMetric" class="ghost" type="button" autofocus>← Voltar</button><h2 id="detailTitle">Detalhe da métrica</h2></div>
+<div class="detail-body">
+<div class="panel"><h3 class="section-title">Tendência</h3><div class="row period"><label>Últimos dias<input id="days" type="number" min="1" max="3650" value="30"></label><button type="button" data-days="30">30</button><button type="button" data-days="60">60</button><button type="button" data-days="90">90</button></div><div id="trend" class="plot"></div></div>
+<div id="detailGoals" class="panel" hidden><h3 class="section-title">Acompanhamento de metas</h3><div id="goalPlot" class="plot"></div></div>
+</div>
+</dialog>
 <dialog id="settings">
 <form id="settingsForm" class="stack"><div class="row between"><h2>Configurações</h2><button id="closeConfig" type="button" class="ghost" aria-label="Fechar configurações">✕</button></div>
 <label>Nome<input name="nome" maxlength="60" autocomplete="off"></label>
@@ -121,7 +164,11 @@ function seed(){
 }
 const emptyState=()=>({demo:false,cfg:{nome:'',altura:null},bio:[],metas:[]});
 let state=emptyState(), bioEdit=null, metaEdit=null, page=0, tab='dash';
-let selectedGoal='';
+let detailMetric='peso';
+const combinedKeys=new Set(['peso','agua','tmb']);
+const combinedColors=['#b8ef64','#b6abff','#ffba78','#ead4ad','#83d4ad','#f99cba','#dcc065','#dfadff','#ff9e8c','#a8d4f8','#f1a6a6','#f4da77','#78dbff'];
+const combinedColor=k=>combinedColors[Object.keys(metrics).indexOf(k)];
+let combinedPoints=[], pinnedPoint=null;
 const sorted=()=>[...state.bio].sort((a,b)=>a.data.localeCompare(b.data));
 const latestValue=k=>sorted().reverse().map(r=>value(r,k)).find(v=>v!=null)??null;
 function msg(id,text='',error=false){
@@ -176,67 +223,148 @@ function metricFeedback(r,prev,k,alternate=null){
 }
 function metricTile(r,prev,k,extra='',cls='',alternate=null){
  const v=value(r,k),d=metricDelta(r,prev,k),feedback=metricFeedback(r,prev,k,alternate);
- return `<div class="tile metric-tile ${cls} ${feedback.cls}"><h3 class="metric-heading">${tileIcon(k)}${metrics[k][0]}</h3><div class="row between amount"><div class="number">${number(v,metrics[k][2])}${v!=null&&unit(k)?` <span class="unit">${unit(k)}</span>`:''}</div>${extra}</div>${d?`<div class="delta">${d>0?'+':'−'}${number(Math.abs(d),metrics[k][2])}${unit(k)?' '+unit(k):''} vs. registro anterior</div>`:''}${feedback.note}</div>`;
+ return `<div class="tile metric-tile ${cls} ${feedback.cls}"><h3 class="metric-heading">${tileIcon(k)}${metrics[k][0]}</h3><button type="button" class="metric-open" data-detail="${k}" aria-haspopup="dialog" aria-label="Ver gráficos de ${esc(metricName(k))}"><span aria-hidden="true">›</span></button><div class="row between amount"><div class="number">${number(v,metrics[k][2])}${v!=null&&unit(k)?` <span class="unit">${unit(k)}</span>`:''}</div>${extra}</div>${d?`<div class="delta">${d>0?'+':'−'}${number(Math.abs(d),metrics[k][2])}${unit(k)?' '+unit(k):''} vs. registro anterior</div>`:''}${feedback.note}</div>`;
 }
 function renderDash(){
  const arr=sorted(), r=arr.at(-1),p=arr.at(-2);
  $('latest').textContent=r?'Último registro: '+dateBR(r.data):'Nenhum registro ainda';
  $('bodyCards').innerHTML=metricTile(r,p,'peso','','weight')+'<div class="mass">'+masses.map(([k,subKey])=>{
   const pc=value(r,k+'Pct');
-  let tile=metricTile(r,p,k,pc==null?'':`<span class="badge" title="Percentual do peso total">${number(pc)}%</span>`,'',k+'Pct');
+  let tile=metricTile(r,p,k,pc==null?'':`<button type="button" class="badge metric-link" data-detail="${k}Pct" aria-haspopup="dialog" aria-label="Ver gráficos de ${esc(metricName(k+'Pct'))}" title="Percentual do peso total">${number(pc)}% <span aria-hidden="true">›</span></button>`,'',k+'Pct');
   if(subKey){
    const subFeedback=metricFeedback(r,p,subKey);
-   tile=tile.slice(0,-6)+`<div class="sub">${tileIcon(subKey)}${metrics[subKey][0]}: <strong>${show(value(r,subKey),subKey)}</strong>${subFeedback.note}</div></div>`;
+   tile=tile.slice(0,-6)+`<div class="sub"><button type="button" class="metric-link" data-detail="${subKey}" aria-haspopup="dialog">${tileIcon(subKey)}${metrics[subKey][0]}: <strong>${show(value(r,subKey),subKey)}</strong> <span aria-hidden="true">›</span></button>${subFeedback.note}</div></div>`;
   }
   return tile;
  }).join('')+'</div>';
  $('indexCards').innerHTML=indexes.map(k=>metricTile(r,p,k)).join('');
- const sel=$('goalSelect');
- if(!state.metas.some(m=>m.id===selectedGoal))selectedGoal=state.metas[0]?.id||'';
- sel.innerHTML=state.metas.length?state.metas.map(m=>`<option value="${esc(m.id)}">${esc(m.nome)}${m.done?' · concluída':''}</option>`).join(''):'<option value="">Nenhuma meta cadastrada</option>';
- sel.value=selectedGoal;renderTrend();renderGoalPlot();
+ renderCombined();
+}
+function openMetric(k){
+ if(!Object.hasOwn(metrics,k))return;
+ detailMetric=k;
+ $('detailTitle').textContent=metricName(k);
+ renderTrend();
+ renderGoalPlot();
+ $('metricDetail').showModal();
+ $('metricDetail').scrollTop=0;
 }
 function renderTrend(){
- const k=$('trendMetric').value,n=Math.min(3650,Math.max(1,Math.floor(Number($('days').value)||30)));
+ const n=Math.min(3650,Math.max(1,Math.floor(Number($('days').value)||30)));
  document.querySelectorAll('[data-days]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.days===n)));
  const rows=sorted().filter(r=>r.data>=offset(1-n)&&r.data<=offset(0));
- const targets=state.metas.filter(m=>m.metrica===k&&!m.done);
- chart('trend',rows,k,targets.map((m,i)=>({name:`Meta: ${m.nome}`,v:m.alvo,color:['#b6abff','#f4bf76','#7ddad7'][i%3]})));
+ chart('trend',rows,detailMetric);
 }
 function renderEvolution(){chart('evolution',sorted(),$('evolutionMetric').value)}
 function renderGoalPlot(){
- const m=state.metas.find(g=>g.id===selectedGoal);
- if(!m){$('goalPlot').innerHTML='<p class="empty">Crie uma meta para acompanhar suas medições aqui.</p>';return}
- const rows=sorted().filter(r=>r.data>=m.inicio&&r.data<=m.fim);
- chart('goalPlot',rows,m.metrica,[{name:'Objetivo',v:m.alvo,color:'#b6abff'}],true);
+ const goals=state.metas.filter(m=>m.metrica===detailMetric);
+ $('detailGoals').hidden=!goals.length;
+ if(!goals.length){$('goalPlot').replaceChildren();return}
+ const dates=goals.flatMap(m=>[m.inicio,m.fim]).sort();
+ const range=[dates[0],dates.at(-1)];
+ const rows=sorted().filter(r=>r.data>=range[0]&&r.data<=range[1]);
+ const colors=['#b6abff','#75ded7','#ff9fac','#e2ce7f','#9cc6ff','#e4a9f3'];
+ const targets=goals.map((m,i)=>({
+  name:`${m.nome}: ${show(m.alvo,detailMetric)}${m.done?' · concluída':''}`,
+  v:m.alvo,color:colors[i%colors.length],start:m.inicio,end:m.fim
+ }));
+ chart('goalPlot',rows,detailMetric,targets,true,range);
 }
-function chart(id,rows,k,targets=[],fit=false){
+function chart(id,rows,k,targets=[],fit=false,range=null){
  const points=rows.map(r=>({d:r.data,x:dateNum(r.data),y:value(r,k)})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
- if(!points.length){$(id).innerHTML='<p class="empty">Sem medições para esta métrica no período.</p>';return}
+ if(!points.length&&!range){$(id).innerHTML='<p class="empty">Sem medições para esta métrica no período.</p>';return}
  const colors=['#b8ef64','#f4bf76'],W=400,H=188,L=55,R=16,T=15,B=29;
  const first=points[0],last=points.at(-1);
+ const left=range?{d:range[0],x:dateNum(range[0])}:first;
+ const right=range?{d:range[1],x:dateNum(range[1])}:last;
  const yy=[...points.map(p=>p.y),...targets.map(t=>t.v)];
  let regression=null;
- if(fit&&last.x>first.x){
+ if(fit&&first&&last.x>first.x){
   const n=points.length,mx=points.reduce((s,p)=>s+p.x,0)/n,my=points.reduce((s,p)=>s+p.y,0)/n;
   const slope=points.reduce((s,p)=>s+(p.x-mx)*(p.y-my),0)/points.reduce((s,p)=>s+(p.x-mx)**2,0);
   regression=[my+slope*(first.x-mx),my+slope*(last.x-mx)];yy.push(...regression);
  }
  const min=Math.min(...yy),max=Math.max(...yy),pad=(max-min)*.13||Math.max(.1,Math.abs(max)*.02);
  const lo=min-pad,hi=max+pad;
- const x=v=>last.x===first.x?(L+W-R)/2:L+(v-first.x)/(last.x-first.x)*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ const x=v=>right.x===left.x?(L+W-R)/2:L+(v-left.x)/(right.x-left.x)*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
  let markup='';
  for(let i=0;i<5;i++){const v=hi-(hi-lo)*i/4, py=y(v);markup+=`<line class="guide" x1="${L}" x2="${W-R}" y1="${py}" y2="${py}"/><text class="axis" x="${L-7}" y="${py+4}" text-anchor="end">${number(v,metrics[k][2])}</text>`}
- for(const target of targets)markup+=`<line x1="${L}" x2="${W-R}" y1="${y(target.v)}" y2="${y(target.v)}" stroke="${target.color}" stroke-width="2" stroke-dasharray="6 4"/>`;
+ for(const target of targets){
+  const py=y(target.v);
+  if(target.start===target.end){
+   markup+=`<circle cx="${x(dateNum(target.start))}" cy="${py}" r="4" fill="none" stroke="${target.color}" stroke-width="2"><title>${esc(target.name)}</title></circle>`;
+  }else{
+   markup+=`<line x1="${x(dateNum(target.start))}" x2="${x(dateNum(target.end))}" y1="${py}" y2="${py}" stroke="${target.color}" stroke-width="2" stroke-dasharray="6 4"><title>${esc(target.name)}</title></line>`;
+  }
+ }
  if(regression)markup+=`<line x1="${x(first.x)}" x2="${x(last.x)}" y1="${y(regression[0])}" y2="${y(regression[1])}" stroke="${colors[1]}" stroke-width="2" stroke-dasharray="4 5"/>`;
  markup+=`<polyline fill="none" stroke="${colors[0]}" stroke-width="2.7" stroke-linejoin="round" points="${points.map(p=>`${x(p.x)},${y(p.y)}`).join(' ')}"/>`;
  markup+=points.map(p=>`<circle cx="${x(p.x)}" cy="${y(p.y)}" r="4" fill="${colors[0]}"><title>${dateBR(p.d)}: ${show(p.y,k)}</title></circle>`).join('');
- const ticks=[first];if(last.x>first.x){const mid=points[Math.floor(points.length/2)];if(x(mid.x)>L+45&&x(mid.x)<W-R-45)ticks.push(mid);ticks.push(last)}
- markup+=ticks.map(p=>`<text class="axis" x="${x(p.x)}" y="${H-7}" text-anchor="${p===first&&p!==last?'start':p===last&&p!==first?'end':'middle'}">${shortDate(p.d)}</text>`).join('');
- const legend=[{name:'Medições',color:colors[0]},...targets,...(regression?[{name:'Tendência linear',color:colors[1]}]:[])];
- $(id).innerHTML=`<small>${metricName(k)} · ${points.length} ${points.length===1?'medição':'medições'}</small><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de ${esc(metricName(k))}">${markup}</svg><div class="legend">${legend.map(t=>`<span><i class="dot" style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')}</div><small>Última medição no gráfico: ${show(last.y,k)} · ${dateBR(last.d)}</small>
- <details><summary>Ver valores do gráfico</summary><div>${points.slice().reverse().map(p=>`<p class="muted">${dateBR(p.d)} · ${show(p.y,k)}</p>`).join('')}</div></details>`;
+ const ticks=[left];
+ if(right.x>left.x){const mid=points[Math.floor(points.length/2)];if(mid&&x(mid.x)>L+45&&x(mid.x)<W-R-45)ticks.push(mid);ticks.push(right)}
+ markup+=ticks.map(p=>`<text class="axis" x="${x(p.x)}" y="${H-7}" text-anchor="${p===left&&p!==right&&ticks.length>1?'start':p===right&&ticks.length>1?'end':'middle'}">${shortDate(p.d)}</text>`).join('');
+ const legend=[...(points.length?[{name:'Medições',color:colors[0]}]:[]),...targets,...(regression?[{name:'Tendência linear',color:colors[1]}]:[])];
+ $(id).innerHTML=`<small>${metricName(k)} · ${points.length} ${points.length===1?'medição':'medições'}</small><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de ${esc(metricName(k))}">${markup}</svg><div class="legend">${legend.map(t=>`<span><i class="dot" style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')}</div>${last?`<small>Última medição no gráfico: ${show(last.y,k)} · ${dateBR(last.d)}</small>
+ <details><summary>Ver valores do gráfico</summary><div>${points.slice().reverse().map(p=>`<p class="muted">${dateBR(p.d)} · ${show(p.y,k)}</p>`).join('')}</div></details>`:'<p class="empty">Ainda não há medições no período das metas.</p>'}`;
 }
+function readCombined(index){
+ const p=combinedPoints[index];
+ $('combined').querySelectorAll('.is-active').forEach(el=>el.classList.remove('is-active'));
+ const readout=$('combinedReading');
+ if(!p){readout.textContent='Toque, passe o mouse ou use Tab para consultar um ponto.';return}
+ $('combined').querySelector(`[data-combo-point="${index}"]`)?.classList.add('is-active');
+ const group=combinedPoints.filter(q=>q.d===p.d&&Math.abs(q.py-p.py)<6);
+ const ordered=[p,...group.filter(q=>q!==p)];
+ readout.innerHTML=`<strong>${dateBR(p.d)}</strong> · ${ordered.map(q=>`${esc(metrics[q.k][0])}: <strong>${show(q.v,q.k)}</strong>`).join(' · ')}`;
+}
+function renderCombined(){
+ const wrap=$('combined'),keys=Object.keys(metrics).filter(k=>combinedKeys.has(k)),rows=sorted();
+ pinnedPoint=null;combinedPoints=[];$('combinedReading').hidden=true;$('combinedReading').textContent='';
+ if(!keys.length){wrap.innerHTML='<p class="empty">Escolha ao menos uma métrica para mostrar no gráfico.</p>';return}
+ const series=keys.map(k=>({
+  k,color:combinedColor(k),
+  points:rows.map(r=>({d:r.data,t:dateNum(r.data),v:value(r,k)})).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.v))
+ }));
+ const known=series.filter(s=>s.points.length),missing=series.filter(s=>!s.points.length);
+ if(!known.length){wrap.innerHTML='<p class="empty">Sem medições para as métricas selecionadas.</p>';return}
+ const W=400,H=206,L=22,R=22,T=22,B=22;
+ const start=Math.min(...known.map(s=>s.points[0].t)),end=Math.max(...known.map(s=>s.points.at(-1).t));
+ const x=t=>start===end?W/2:L+(t-start)/(end-start)*(W-L-R);
+ const guides=[.25,.5,.75].map(f=>`<line class="guide" x1="${L}" x2="${W-R}" y1="${H*f}" y2="${H*f}"/>`).join('');
+ const lines=known.map(s=>{
+  let min=Infinity,max=-Infinity;
+  for(const p of s.points){min=Math.min(min,p.v);max=Math.max(max,p.v)}
+  for(const p of s.points){
+   p.px=x(p.t);
+   p.py=max===min?H/2:T+(1-(p.v-min)/(max-min))*(H-T-B);
+   combinedPoints.push({...p,k:s.k,color:s.color});
+  }
+  return `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" points="${s.points.map(p=>`${p.px},${p.py}`).join(' ')}"/>`;
+ }).join('');
+ const marks=combinedPoints.map((p,i)=>`<g class="combo-point" transform="translate(${p.px} ${p.py})" tabindex="0" role="button" data-combo-point="${i}" aria-label="Consultar ${esc(metricName(p.k))} em ${dateBR(p.d)}"><circle r="13" fill="transparent"/><circle class="combo-ring" r="8"/><circle r="4" fill="${p.color}"/></g>`).join('');
+ wrap.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Gráfico combinado, sem valores nos eixos">${guides}${lines}${marks}</svg><div class="legend">${known.map(s=>`<span><i class="dot" style="background:${s.color}"></i>${esc(metricName(s.k))}</span>`).join('')}</div>${missing.length?`<small>Sem medições: ${esc(missing.map(s=>metricName(s.k)).join(', '))}.</small>`:''}`;
+ $('combinedReading').hidden=false;readCombined(null);
+}
+const pointIndex=e=>e.target.closest('[data-combo-point]')?.dataset.comboPoint;
+$('combined').addEventListener('pointerover',e=>{
+ const i=pointIndex(e);
+ if(e.pointerType==='mouse'&&i!=null)readCombined(i);
+});
+$('combined').addEventListener('pointerout',e=>{
+ if(e.pointerType==='mouse'&&pointIndex(e)!=null&&!e.relatedTarget?.closest?.('[data-combo-point]'))readCombined(pinnedPoint);
+});
+$('combined').addEventListener('focusin',e=>{const i=pointIndex(e);if(i!=null)readCombined(i)});
+$('combined').addEventListener('focusout',e=>{if(!e.relatedTarget?.closest?.('[data-combo-point]'))readCombined(pinnedPoint)});
+$('combined').addEventListener('click',e=>{
+ const i=pointIndex(e);
+ if(i!=null){pinnedPoint=pinnedPoint===i?null:i;readCombined(pinnedPoint)}
+ else if(e.target.closest('svg')){pinnedPoint=null;readCombined(null)}
+});
+$('combined').addEventListener('keydown',e=>{
+ const i=pointIndex(e);
+ if(i!=null&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pinnedPoint=pinnedPoint===i?null:i;readCombined(pinnedPoint)}
+ if(e.key==='Escape'){pinnedPoint=null;readCombined(null)}
+});
 function autoCalc(){
  const f=fields('bioForm'),w=readNumber(f.peso.value);
  const imc=calcIMC(w,state.cfg.altura);
@@ -293,8 +421,17 @@ function renderGoals(){
  }).join(''):'<p class="panel empty">Nenhuma meta cadastrada.</p>';
 }
 $('massFields').innerHTML=masses.map(([k,s])=>`<div class="tile stack"><label>${metrics[k][0]} (kg)<input name="${k}" type="text" inputmode="decimal" placeholder="${({muscular:'51,5',gorda:'30,3',ossea:'3,7'})[k]}"></label><output id="${k}Auto" class="automatic"></output>${s?`<label class="sub">${metrics[s][0]} (% do laudo)<input name="${s}" type="text" inputmode="decimal" placeholder="${s==='esqueletico'?'36,4':'25,2'}"></label>`:''}</div>`).join('');
-for(const id of ['trendMetric','evolutionMetric','metaMetric'])$(id).innerHTML=Object.keys(metrics).map(k=>`<option value="${k}">${metricName(k)}</option>`).join('');
-$('trendMetric').value='gorda';$('evolutionMetric').value='peso';
+for(const id of ['evolutionMetric','metaMetric'])$(id).innerHTML=Object.keys(metrics).map(k=>`<option value="${k}">${metricName(k)}</option>`).join('');
+$('evolutionMetric').value='peso';
+$('combinedOptions').innerHTML=Object.keys(metrics).map(k=>`<label class="combined-option"><input type="checkbox" value="${k}" ${combinedKeys.has(k)?'checked':''}><i class="dot" aria-hidden="true" style="background:${combinedColor(k)}"></i>${esc(metricName(k))}</label>`).join('');
+$('combinedOptions').addEventListener('change',e=>{
+ const t=e.target;
+ if(!t.matches('input[type=checkbox]')||!Object.hasOwn(metrics,t.value))return;
+ if(t.checked)combinedKeys.add(t.value);else combinedKeys.delete(t.value);
+ renderCombined();
+});
+$('dash').addEventListener('click',e=>{const b=e.target.closest('button[data-detail]');if(b)openMetric(b.dataset.detail)});
+$('closeMetric').onclick=()=>$('metricDetail').close();
 fields('bioForm').tmb.placeholder='1630';
 $('bioForm').addEventListener('input',autoCalc);
 $('bioForm').addEventListener('submit',e=>{
@@ -323,13 +460,13 @@ $('metaForm').addEventListener('submit',e=>{
  if(m.fim<m.inicio){msg('metaMsg','A data limite não pode ser anterior à data inicial.',true);return}
  if(m.tipo==='reduzir'?m.alvo>=m.inicial:m.alvo<=m.inicial){msg('metaMsg','O objetivo precisa respeitar a direção escolhida.',true);return}
  if(old)state.metas=state.metas.map(x=>x.id===m.id?m:x);else state.metas.push(m);
- selectedGoal=m.id;clearMeta();renderGoals();msg('metaMsg',old?'Meta atualizada.':'Meta criada.');
+ clearMeta();renderGoals();msg('metaMsg',old?'Meta atualizada.':'Meta criada.');
 });
 $('metaList').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const id=b.dataset.plotMeta||b.dataset.editMeta||b.dataset.doneMeta||b.dataset.deleteMeta;
  const m=state.metas.find(x=>x.id===id);if(!m)return;
- if(b.dataset.plotMeta){selectedGoal=m.id;tabTo('dash',false);$('goalSelect').scrollIntoView({block:'center'});return}
+ if(b.dataset.plotMeta){openMetric(m.metrica);return}
  if(b.dataset.editMeta){
   metaEdit=m.id;const f=fields('metaForm');for(const k of ['nome','metrica','tipo','inicio','fim'])f[k].value=m[k];
   f.inicial.value=inputValue(m.inicial,m.metrica);f.alvo.value=inputValue(m.alvo,m.metrica);
@@ -430,7 +567,7 @@ function showReset(open){
  $('resetConfirm').hidden=!open;$('resetData').setAttribute('aria-expanded',String(open));
 }
 function replaceSession(next){
- state=next;selectedGoal=state.metas[0]?.id||'';page=0;clearBio();clearMeta();
+ state=next;page=0;clearBio();clearMeta();
  $('settings').close();tabTo('dash');
 }
 $('config').onclick=()=>{
@@ -491,8 +628,7 @@ $('loadExamples').onclick=()=>{
 };
 $('quick').onclick=()=>{clearBio();tabTo('records')};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='goals'&&!metaEdit&&!fields('metaForm').nome.value)goalStart();tabTo(b.dataset.tab)});
-$('trendMetric').onchange=renderTrend;$('evolutionMetric').onchange=renderEvolution;
-$('goalSelect').onchange=()=>{selectedGoal=$('goalSelect').value;renderGoalPlot()};
+$('evolutionMetric').onchange=renderEvolution;
 $('days').oninput=renderTrend;$('days').onchange=()=>{$('days').value=Math.min(3650,Math.max(1,Math.floor(Number($('days').value)||30)));renderTrend()};
 document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{$('days').value=b.dataset.days;renderTrend()});
 clearBio();clearMeta();render();

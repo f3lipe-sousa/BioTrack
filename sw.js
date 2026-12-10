@@ -1,4 +1,4 @@
-const CACHE_NAME = 'biotrack-v2';
+const CACHE_NAME = 'biotrack-v3';
 
 const FILES_TO_CACHE = [
   './',
